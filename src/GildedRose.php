@@ -9,10 +9,12 @@ final class GildedRose
     private const AGED_BRIE = 'Aged Brie';
     private const BACKSTAGE_PASSES = 'Backstage passes to a TAFKAL80ETC concert';
     private const SULFURAS = 'Sulfuras, Hand of Ragnaros';
+    private const CONJURED_PREFIX = 'Conjured';
 
     private const MIN_QUALITY = 0;
     private const MAX_QUALITY = 50;
     private const QUALITY_STEP = 1;
+    private const CONJURED_QUALITY_STEP = 2; // 2 fois plus vite qu'un article normal
     private const SELL_IN_STEP = 1;
     private const EXPIRED_SELL_IN = 0;
     private const BACKSTAGE_DOUBLE_INCREASE_SELL_IN = 11;
@@ -62,7 +64,7 @@ final class GildedRose
             return;
         }
 
-        $this->decreaseQuality($item);
+        $this->decreaseQuality($item, $this->degradationStep($item));
     }
 
     private function updateQualityAfterExpiration(Item $item): void
@@ -77,7 +79,19 @@ final class GildedRose
             return;
         }
 
-        $this->decreaseQuality($item);
+        $this->decreaseQuality($item, $this->degradationStep($item));
+    }
+
+    private function degradationStep(Item $item): int
+    {
+        return $this->isConjured($item)
+            ? self::CONJURED_QUALITY_STEP
+            : self::QUALITY_STEP;
+    }
+
+    private function isConjured(Item $item): bool
+    {
+        return str_starts_with($item->name, self::CONJURED_PREFIX);
     }
 
     private function increaseQuality(Item $item): void
@@ -87,10 +101,10 @@ final class GildedRose
         }
     }
 
-    private function decreaseQuality(Item $item): void
+    private function decreaseQuality(Item $item, int $step): void
     {
         if ($item->quality > self::MIN_QUALITY) {
-            $item->quality = $item->quality - self::QUALITY_STEP;
+            $item->quality = max(self::MIN_QUALITY, $item->quality - $step);
         }
     }
 }
